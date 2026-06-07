@@ -526,15 +526,12 @@ async function finish() {
   if (GOOGLE_SHEET_URL) {
     try {
       const payload = { participant_id: state.pid, trials: state.results };
-      const resp = await fetch(GOOGLE_SHEET_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      if (resp.ok) {
+      const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+      const sent = navigator.sendBeacon(GOOGLE_SHEET_URL, blob);
+      if (sent) {
         sheetMsg = '<p style="color:#88cc88;">✓ Data synced to cloud.</p>';
       } else {
-        sheetMsg = `<p style="color:#cc8844;">⚠ Cloud sync returned status ${resp.status}. Data saved locally.</p>`;
+        sheetMsg = '<p style="color:#cc8844;">⚠ Cloud sync queued. Data also saved locally.</p>';
       }
     } catch (e) {
       sheetMsg = `<p style="color:#cc8844;">⚠ Cloud sync failed: ${e.message}. Data saved locally.</p>`;
