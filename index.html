@@ -528,8 +528,7 @@ async function finish() {
       const payload = { participant_id: state.pid, trials: state.results };
       await fetch(GOOGLE_SHEET_URL, {
         method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
       sheetOK = true;
