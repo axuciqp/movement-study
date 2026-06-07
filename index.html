@@ -234,7 +234,7 @@
 //   1. Create a Google Sheet at sheets.google.com
 //   2. Extensions > Apps Script → paste google_apps_script.js → Deploy as Web App
 //   3. Paste your deployment URL below:
-const GOOGLE_SHEET_URL = 'https://script.google.com/macros/s/AKfycbw1xucjtfXWOi6SaVHniWOw30wIkJaLgc4lJuygJ9E5n_KQK9t5EhJpvMWXY35_Jyk/exec';
+const GOOGLE_SHEET_URL = 'https://script.google.com/macros/s/AKfycbxF9K7gHb6yIR2UM3n1d59S-5uvWGDkF1sVQAHBF0a_tfSnGe9yK770sIjDIr-rvtw/exec';
 //
 // ═══════════════════════════════════════════════════════════════════════
 // Experiment Controller
@@ -522,27 +522,30 @@ async function finish() {
   }
 
   // ── Send to Google Sheets (if configured) ──
-  let sheetOK = false;
+  let sheetMsg = '';
   if (GOOGLE_SHEET_URL) {
     try {
       const payload = { participant_id: state.pid, trials: state.results };
-      await fetch(GOOGLE_SHEET_URL, {
+      const resp = await fetch(GOOGLE_SHEET_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      sheetOK = true;
+      if (resp.ok) {
+        sheetMsg = '<p style="color:#88cc88;">✓ Data synced to cloud.</p>';
+      } else {
+        sheetMsg = `<p style="color:#cc8844;">⚠ Cloud sync returned status ${resp.status}. Data saved locally.</p>`;
+      }
     } catch (e) {
-      console.warn('Google Sheets upload failed.', e);
+      sheetMsg = `<p style="color:#cc8844;">⚠ Cloud sync failed: ${e.message}. Data saved locally.</p>`;
     }
+  } else {
+    sheetMsg = '<p style="color:#888888;">Data saved to this device.</p>';
   }
 
   // ── Build completion UI ──
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
-  const sheetMsg = sheetOK
-    ? '<p style="color:#88cc88;">✓ Data saved to researcher database.</p>'
-    : '<p style="color:#888888;">Data saved to this device.</p>';
 
   $('completion').innerHTML = `
     <p>Your participant ID: <strong>${state.pid}</strong></p>
