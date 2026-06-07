@@ -1,0 +1,47 @@
+{
+  "S01": {
+    "source": "walker_A0.5_S0.0.mp4",
+    "arm_openness": 0.5,
+    "spine_uprightness": 0.0
+  },
+  "S02": {
+    "source": "walker_A1.0_S0.0.mp4",
+    "arm_openness": 1.0,
+    "spine_uprightness": 0.0
+  },
+  "S03": {
+    "source": "walker_A1.0_S0.5.mp4",
+    "arm_openness": 1.0,
+    "spine_uprightness": 0.5
+  },
+  "S04": {
+    "source": "walker_A0.5_S0.5.mp4",
+    "arm_openness": 0.5,
+    "spine_uprightness": 0.5
+  },
+  "S05": {
+    "source": "walker_A1.0_S1.0.mp4",
+    "arm_openness": 1.0,
+    "spine_uprightness": 1.0
+  },
+  "S06": {
+    "source": "walker_A0.0_S1.0.mp4",
+    "arm_openness": 0.0,
+    "spine_uprightness": 1.0
+  },
+  "S07": {
+    "source": "walker_A0.5_S1.0.mp4",
+    "arm_openness": 0.5,
+    "spine_uprightness": 1.0
+  },
+  "S08": {
+    "source": "walker_A0.0_S0.0.mp4",
+    "arm_openness": 0.0,
+    "spine_uprightness": 0.0
+  },
+  "S09": {
+    "source": "walker_A0.0_S0.5.mp4",
+    "arm_openness": 0.0,
+    "spine_uprightness": 0.5
+  }
+}

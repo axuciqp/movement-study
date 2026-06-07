@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Movement Perception Study</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #0d0d0d; color: #cccccc;
+    display: flex; align-items: center; justify-content: center;
+    user-select: none; -webkit-user-select: none;
+  }
+
+  /* ── Container ── */
+  #app {
+    width: 100%; max-width: 720px; padding: 32px 24px;
+    display: flex; flex-direction: column; align-items: center;
+    text-align: center;
+  }
+
+  /* ── Typography ── */
+  h1 { font-size: 1.6rem; font-weight: 500; color: #ffffff; margin-bottom: 24px; letter-spacing: 0.02em; }
+  p  { font-size: 1.05rem; line-height: 1.7; color: #aaaaaa; max-width: 560px; margin-bottom: 16px; }
+  .small { font-size: 0.9rem; color: #777777; }
+
+  /* ── Buttons ── */
+  button {
+    background: #2a2a2a; color: #e0e0e0; border: 1px solid #444444;
+    padding: 14px 48px; font-size: 1.05rem; cursor: pointer;
+    letter-spacing: 0.03em; margin-top: 16px;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  button:hover { background: #3a3a3a; border-color: #666666; }
+  button:disabled { opacity: 0.35; cursor: not-allowed; }
+  button.primary { background: #ffffff; color: #0d0d0d; border-color: #ffffff; font-weight: 500; }
+  button.primary:hover { background: #e0e0e0; }
+
+  /* ── Fixation cross ── */
+  .fixation {
+    font-size: 3rem; color: #ffffff; font-weight: 300;
+    display: flex; align-items: center; justify-content: center;
+    width: 100%; height: 60vh;
+  }
+
+  /* ── Video ── */
+  #video-container {
+    width: 100%; max-width: 560px; aspect-ratio: 1 / 1;
+    background: #000000; display: flex; align-items: center; justify-content: center;
+  }
+  #video-container video {
+    width: 100%; height: 100%; object-fit: contain; background: #000000;
+  }
+
+  /* ── Rating scales ── */
+  .scales { width: 100%; max-width: 560px; text-align: left; margin-top: 8px; }
+  .scale-item {
+    margin-bottom: 20px; padding-bottom: 12px;
+    border-bottom: 1px solid #1a1a1a;
+  }
+  .scale-label {
+    font-size: 0.95rem; color: #cccccc; margin-bottom: 6px;
+  }
+  .scale-options {
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .scale-options input[type="radio"] { display: none; }
+  .scale-options label {
+    width: 36px; height: 36px; border-radius: 50%;
+    border: 1px solid #444444; color: #888888;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.85rem; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .scale-options label:hover { border-color: #888888; color: #cccccc; }
+  .scale-options input:checked + label {
+    background: #ffffff; color: #0d0d0d; border-color: #ffffff; font-weight: 500;
+  }
+  .scale-anchors {
+    display: flex; justify-content: space-between; font-size: 0.75rem; color: #555555;
+    margin-top: 4px;
+  }
+
+  /* ── Progress ── */
+  .progress {
+    font-size: 0.85rem; color: #555555; margin-bottom: 16px;
+  }
+
+  /* ── Completion ── */
+  #completion { text-align: center; }
+  #completion p { margin-bottom: 8px; }
+
+  /* ── Hidden ── */
+  .hidden { display: none !important; }
+
+  /* ── Fullscreen warning ── */
+  .fs-warn {
+    background: #1a1a0a; border: 1px solid #444400;
+    padding: 12px 20px; margin: 16px 0; font-size: 0.9rem; color: #cccc44;
+  }
+
+  /* ── Consent ── */
+  .consent-box {
+    background: #111111; border: 1px solid #222222; padding: 20px 24px;
+    text-align: left; font-size: 0.9rem; line-height: 1.6; color: #999999;
+    max-width: 560px; max-height: 240px; overflow-y: auto; margin-bottom: 16px;
+  }
+
+  /* ── Admin panel ── */
+  #page-admin { text-align: left; width: 100%; max-width: 800px; }
+  #page-admin h1 { text-align: center; }
+  .admin-stats { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  .admin-stat {
+    background: #111111; border: 1px solid #222222; padding: 16px 20px;
+    text-align: center; flex: 1; min-width: 120px;
+  }
+  .admin-stat .num { font-size: 2rem; color: #ffffff; font-weight: 500; }
+  .admin-stat .lbl { font-size: 0.8rem; color: #777777; margin-top: 4px; }
+  .admin-table-wrap { max-height: 400px; overflow: auto; margin-bottom: 20px; }
+  .admin-table {
+    width: 100%; border-collapse: collapse; font-size: 0.78rem;
+  }
+  .admin-table th {
+    background: #1a1a1a; color: #aaaaaa; padding: 8px 10px;
+    text-align: left; position: sticky; top: 0;
+  }
+  .admin-table td {
+    padding: 6px 10px; border-bottom: 1px solid #1a1a1a; color: #cccccc;
+  }
+  .admin-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .admin-actions button { margin-top: 0; }
+  .danger { background: #2a1111; border-color: #552222; color: #cc6666; }
+  .danger:hover { background: #3a1111; border-color: #772222; }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ── Page 0: Welcome ── -->
+  <div id="page-welcome">
+    <h1>Movement Perception Study</h1>
+    <p>You will watch a series of short movement clips.</p>
+    <p>After each clip, please rate your <strong>immediate impression</strong> of the moving figure.</p>
+    <p>There are no correct or incorrect answers.<br>Please respond intuitively.</p>
+    <button class="primary" id="btn-start">START EXPERIMENT</button>
+  </div>
+
+  <!-- ── Page 1: Consent ── -->
+  <div id="page-consent" class="hidden">
+    <h1>Informed Consent</h1>
+    <div class="consent-box">
+      <p><strong>Purpose:</strong> This study investigates how people perceive movement from simple visual displays.</p>
+      <p><strong>Procedure:</strong> You will watch 10 short video clips (each ~5 seconds) and answer 6 rating questions after each clip. The experiment takes approximately 5–8 minutes.</p>
+      <p><strong>Risks:</strong> There are no known risks associated with participation.</p>
+      <p><strong>Confidentiality:</strong> Your responses are anonymous. No personally identifying information is collected.</p>
+      <p><strong>Voluntary Participation:</strong> You may stop at any time by closing this browser window.</p>
+      <p>By clicking "I Consent", you confirm that you are at least 18 years old and agree to participate in this study.</p>
+    </div>
+    <button class="primary" id="btn-consent">I CONSENT</button>
+  </div>
+
+  <!-- ── Page 2: Fullscreen ── -->
+  <div id="page-fullscreen" class="hidden">
+    <h1>Fullscreen Required</h1>
+    <p>This experiment requires fullscreen mode for controlled stimulus presentation.</p>
+    <div class="fs-warn hidden" id="fs-warn">
+      Fullscreen could not be enabled. Please allow fullscreen and try again, or press F11 / ⌘Ctrl+Cmd+F.
+    </div>
+    <button class="primary" id="btn-fullscreen">ENTER FULLSCREEN</button>
+  </div>
+
+  <!-- ── Page 3: Instructions ── -->
+  <div id="page-instructions" class="hidden">
+    <h1>Instructions</h1>
+    <p>Each trial begins with a <strong>fixation cross (+)</strong> for 1 second, followed by a short movement clip lasting approximately 5 seconds.</p>
+    <p>Watch each clip carefully. After the clip ends, six rating scales will appear.</p>
+    <p>Rate your immediate impression using the <strong>1–7 scale</strong>, where 1 = "Not at all" and 7 = "Extremely".</p>
+    <p>Respond based on your <strong>intuitive perception</strong> — there are no correct answers.</p>
+    <p class="small">Press the button below when you are ready to begin.</p>
+    <button class="primary" id="btn-ready">I'M READY</button>
+  </div>
+
+  <!-- ── Page 4: Trial ── -->
+  <div id="page-trial" class="hidden">
+    <div class="progress" id="trial-progress"></div>
+    <div id="fixation" class="fixation hidden">+</div>
+    <div id="video-container" class="hidden">
+      <video id="stimulus-video" muted playsinline preload="auto"></video>
+    </div>
+    <div id="scales-container" class="scales hidden"></div>
+    <div id="trial-error" class="hidden">
+      <p>Video failed to load. Please check your connection and refresh.</p>
+    </div>
+  </div>
+
+  <!-- ── Page 5: Completion ── -->
+  <div id="page-completion" class="hidden">
+    <h1>Thank You</h1>
+    <p>You have completed all trials.</p>
+    <p>Your responses have been saved.</p>
+    <div id="completion"></div>
+  </div>
+
+  <!-- ── Admin panel (?admin) ── -->
+  <div id="page-admin" class="hidden">
+    <h1>Experiment Data — Admin Panel</h1>
+    <div class="admin-stats" id="admin-stats"></div>
+    <div class="admin-table-wrap"><table class="admin-table" id="admin-table"></table></div>
+    <div class="admin-actions">
+      <button class="primary" id="btn-download-all">DOWNLOAD ALL DATA (CSV)</button>
+      <button id="btn-copy-json">COPY JSON TO CLIPBOARD</button>
+      <button class="danger" id="btn-clear-data">CLEAR ALL DATA</button>
+    </div>
+    <p class="small" style="text-align:center;margin-top:16px;">
+      Visit this page without <code>?admin</code> to run the experiment.<br>
+      Data is stored in this browser's localStorage. It will persist until cleared.
+    </p>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════════
+// DATA COLLECTION — Fully automatic. No setup required.
+// ═══════════════════════════════════════════════════════════════════════
+//
+// DEFAULT: All participant data is stored in browser localStorage.
+//   Open this page with ?admin to view/download all collected data.
+//
+// OPTIONAL: Google Sheets real-time sync.
+//   1. Create a Google Sheet at sheets.google.com
+//   2. Extensions > Apps Script → paste google_apps_script.js → Deploy as Web App
+//   3. Paste your deployment URL below:
+const GOOGLE_SHEET_URL = 'https://script.google.com/macros/s/AKfycbxF9K7gHb6yIR2UM3n1d59S-5uvWGDkF1sVQAHBF0a_tfSnGe9yK770sIjDIr-rvtw/exec';
+//
+// ═══════════════════════════════════════════════════════════════════════
+// Experiment Controller
+// ═══════════════════════════════════════════════════════════════════════
+
+const STIMULI = [
+  'S01','S02','S03','S04','S05','S06','S07','S08','S09'
+];
+
+// Fisher–Yates shuffle
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Generate participant ID
+function genPID() {
+  const now = new Date();
+  const ts = now.toISOString().replace(/[-:T]/g,'').slice(0,14);
+  return 'P' + ts;
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// Rating questions
+// ═══════════════════════════════════════════════════════════════════════
+
+const QUESTIONS = [
+  { id: 'confident',             label: 'Confident' },
+  { id: 'restrained',            label: 'Restrained' },
+  { id: 'open',                  label: 'Open' },
+  { id: 'vulnerable',            label: 'Vulnerable' },
+  { id: 'dominant',              label: 'Dominant' },
+  { id: 'character_readability', label: 'This movement clearly suggests a character personality.' },
+];
+
+// Which question is the attention check (index in QUESTIONS array for attention trial)
+const ATTENTION_Q = 2; // "Open" — will be replaced for attention trial
+
+// ═══════════════════════════════════════════════════════════════════════
+// State
+// ═══════════════════════════════════════════════════════════════════════
+
+const state = {
+  pid: genPID(),
+  trialOrder: [],       // shuffled stimulus IDs (9 real trials)
+  attentionIdx: -1,     // position of attention check in trialOrder (after insertion)
+  currentTrial: 0,      // 0-indexed
+  totalTrials: 0,       // 10
+  results: [],          // { participant_id, stimulus_id, trial_order, ...ratings..., reaction_time }
+  scaleStartTime: 0,
+  preloaded: {},
+};
+
+// ═══════════════════════════════════════════════════════════════════════
+// DOM
+// ═══════════════════════════════════════════════════════════════════════
+
+const $ = id => document.getElementById(id);
+const pages = {
+  welcome:      $('page-welcome'),
+  consent:      $('page-consent'),
+  fullscreen:   $('page-fullscreen'),
+  instructions: $('page-instructions'),
+  trial:        $('page-trial'),
+  completion:   $('page-completion'),
+};
+
+function showPage(name) {
+  Object.values(pages).forEach(p => p.classList.add('hidden'));
+  pages[name].classList.remove('hidden');
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// Preload videos
+// ═══════════════════════════════════════════════════════════════════════
+
+function preloadAll() {
+  return Promise.all(STIMULI.map(sid => {
+    return new Promise((resolve, reject) => {
+      const v = document.createElement('video');
+      v.muted = true;
+      v.playsInline = true;
+      v.preload = 'auto';
+      v.src = `stimuli/${sid}.mp4`;
+      v.oncanplaythrough = () => { state.preloaded[sid] = v; resolve(); };
+      v.onerror = () => { console.warn(`Preload failed: ${sid}`); resolve(); };
+      v.load();
+    });
+  }));
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// Build rating scales HTML
+// ═══════════════════════════════════════════════════════════════════════
+
+function buildScales(isAttention) {
+  const container = $('scales-container');
+  let html = '';
+  QUESTIONS.forEach((q, qi) => {
+    let labelText = q.label;
+    if (isAttention && qi === ATTENTION_Q) {
+      labelText = 'For this question, please select 4.';
+    }
+    html += '<div class="scale-item">';
+    html += `<div class="scale-label">${labelText}</div>`;
+    html += '<div class="scale-options">';
+    for (let v = 1; v <= 7; v++) {
+      html += `<input type="radio" name="${q.id}" value="${v}" id="${q.id}_${v}" required>`;
+      html += `<label for="${q.id}_${v}">${v}</label>`;
+    }
+    html += '</div>';
+    html += '<div class="scale-anchors"><span>1 = Not at all</span><span>7 = Extremely</span></div>';
+    html += '</div>';
+  });
+  html += '<button class="primary" id="btn-submit" disabled>SUBMIT</button>';
+  container.innerHTML = html;
+
+  // Enable submit only when all scales have a selection
+  const radios = container.querySelectorAll('input[type="radio"]');
+  const btn = $('btn-submit');
+  radios.forEach(r => {
+    r.addEventListener('change', () => {
+      const allAnswered = QUESTIONS.every(q => {
+        return container.querySelector(`input[name="${q.id}"]:checked`);
+      });
+      btn.disabled = !allAnswered;
+    });
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// Collect ratings
+// ═══════════════════════════════════════════════════════════════════════
+
+function collectRatings() {
+  const ratings = {};
+  QUESTIONS.forEach(q => {
+    const el = document.querySelector(`input[name="${q.id}"]:checked`);
+    ratings[q.id] = el ? parseInt(el.value) : null;
+  });
+  return ratings;
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// Run a single trial
+// ═══════════════════════════════════════════════════════════════════════
+
+function runTrial(trialIdx) {
+  const isAttention = (trialIdx === state.attentionIdx);
+  const sid = isAttention ? state.trialOrder[trialIdx] : state.trialOrder[trialIdx];
+  // For attention check, use a random real stimulus (reuse one)
+  const videoSid = isAttention
+    ? state.trialOrder[(trialIdx + 1) % state.totalTrials]
+    : sid;
+
+  // Update progress
+  $('trial-progress').textContent = `Trial ${trialIdx + 1} / ${state.totalTrials}`;
+
+  // Reset trial UI
+  const fixation = $('fixation');
+  const videoContainer = $('video-container');
+  const scalesContainer = $('scales-container');
+  const video = $('stimulus-video');
+  const errorEl = $('trial-error');
+
+  fixation.classList.remove('hidden');
+  videoContainer.classList.add('hidden');
+  scalesContainer.classList.add('hidden');
+  scalesContainer.innerHTML = '';
+  errorEl.classList.add('hidden');
+
+  // Set up video
+  const preloaded = state.preloaded[videoSid];
+  if (preloaded) {
+    video.src = preloaded.src;
+    video.currentTime = 0;
+  } else {
+    video.src = `stimuli/${videoSid}.mp4`;
+  }
+
+  // Wait for video to be ready
+  const videoReady = new Promise((resolve, reject) => {
+    if (video.readyState >= 3) { resolve(); return; }
+    video.oncanplaythrough = () => resolve();
+    video.onerror = () => reject(new Error('Video load failed'));
+    // Timeout after 8s
+    setTimeout(() => reject(new Error('Video load timeout')), 8000);
+  });
+
+  videoReady.then(() => {
+    // Phase 1: Fixation cross — 1000ms
+    setTimeout(() => {
+      fixation.classList.add('hidden');
+      videoContainer.classList.remove('hidden');
+
+      // Phase 2: Play video
+      video.play().catch(() => {
+        // Autoplay blocked — show muted fallback
+        video.muted = true;
+        video.play();
+      });
+
+      video.onended = () => {
+        // Phase 3: Show rating scales
+        videoContainer.classList.add('hidden');
+        scalesContainer.classList.remove('hidden');
+        buildScales(isAttention);
+        state.scaleStartTime = performance.now();
+
+        // Submit handler
+        $('btn-submit').addEventListener('click', () => {
+          const rt = Math.round(performance.now() - state.scaleStartTime);
+          const ratings = collectRatings();
+          state.results.push({
+            participant_id: state.pid,
+            stimulus_id: sid,
+            trial_order: trialIdx + 1,
+            confident: ratings.confident,
+            restrained: ratings.restrained,
+            open: ratings.open,
+            vulnerable: ratings.vulnerable,
+            dominant: ratings.dominant,
+            character_readability: ratings.character_readability,
+            reaction_time: rt,
+          });
+          advance();
+        }, { once: true });
+      };
+    }, 1000);
+  }).catch(err => {
+    console.error(err);
+    errorEl.classList.remove('hidden');
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// Advance to next trial or completion
+// ═══════════════════════════════════════════════════════════════════════
+
+function advance() {
+  state.currentTrial++;
+  if (state.currentTrial >= state.totalTrials) {
+    finish();
+  } else {
+    runTrial(state.currentTrial);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// Finish — show results + export CSV
+// ═══════════════════════════════════════════════════════════════════════
+
+async function finish() {
+  showPage('completion');
+
+  const headers = [
+    'participant_id','stimulus_id','trial_order',
+    'confident','restrained','open','vulnerable','dominant',
+    'character_readability','reaction_time'
+  ];
+
+  // Build CSV
+  const rows = state.results.map(r =>
+    headers.map(h => r[h]).join(',')
+  );
+  const csv = [headers.join(','), ...rows].join('\n');
+  const filename = `${state.pid}_results.csv`;
+
+  // ── Store in localStorage (automatic, no setup needed) ──
+  try {
+    const stored = JSON.parse(localStorage.getItem('experiment_data') || '[]');
+    stored.push({
+      participant_id: state.pid,
+      completed_at: new Date().toISOString(),
+      trials: state.results,
+    });
+    localStorage.setItem('experiment_data', JSON.stringify(stored));
+    console.log(`Data stored. Total participants in localStorage: ${stored.length}`);
+  } catch (e) {
+    console.warn('localStorage write failed (storage full?)', e);
+  }
+
+  // ── Send to Google Sheets (if configured) ──
+  let sheetOK = false;
+  if (GOOGLE_SHEET_URL) {
+    try {
+      const payload = { participant_id: state.pid, trials: state.results };
+      await fetch(GOOGLE_SHEET_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload),
+      });
+      sheetOK = true;
+    } catch (e) {
+      console.warn('Google Sheets upload failed.', e);
+    }
+  }
+
+  // ── Build completion UI ──
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const sheetMsg = sheetOK
+    ? '<p style="color:#88cc88;">✓ Data saved to researcher database.</p>'
+    : '<p style="color:#888888;">Data saved to this device.</p>';
+
+  $('completion').innerHTML = `
+    <p>Your participant ID: <strong>${state.pid}</strong></p>
+    <p>${state.results.length} trials completed. Thank you for participating.</p>
+    ${sheetMsg}
+    <button class="primary" onclick="window.open('${url}')">DOWNLOAD MY RESULTS (CSV)</button>
+    <p class="small" style="margin-top:12px;">
+      <a href="${url}" download="${filename}" style="color:#888;">Click here if download does not start automatically.</a>
+    </p>
+  `;
+
+  // Auto-download local backup
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// Initialize experiment
+// ═══════════════════════════════════════════════════════════════════════
+
+function initExperiment() {
+  // Shuffle and insert attention check at random position (not first, not last)
+  const ordered = shuffle(STIMULI);
+  const attPos = 2 + Math.floor(Math.random() * (ordered.length - 3)); // between pos 2 and 7
+  // Attention check uses a special marker
+  const attMarker = '_ATTENTION_';
+  ordered.splice(attPos, 0, attMarker);
+  state.trialOrder = ordered;
+  state.attentionIdx = attPos;
+  state.totalTrials = ordered.length;
+  state.currentTrial = 0;
+  state.results = [];
+
+  // Preload videos in background
+  preloadAll().then(() => {
+    console.log('All stimuli preloaded.');
+  });
+
+  showPage('welcome');
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// Event listeners
+// ═══════════════════════════════════════════════════════════════════════
+
+$('btn-start').addEventListener('click', () => showPage('consent'));
+
+$('btn-consent').addEventListener('click', () => showPage('fullscreen'));
+
+$('btn-fullscreen').addEventListener('click', () => {
+  const el = document.documentElement;
+  const warn = $('fs-warn');
+  if (el.requestFullscreen) {
+    el.requestFullscreen().then(() => {
+      showPage('instructions');
+      warn.classList.add('hidden');
+    }).catch(() => {
+      warn.classList.remove('hidden');
+    });
+  } else if (el.webkitRequestFullscreen) {
+    el.webkitRequestFullscreen();
+    showPage('instructions');
+  } else {
+    // Fallback: allow without fullscreen
+    showPage('instructions');
+  }
+});
+
+$('btn-ready').addEventListener('click', () => {
+  showPage('trial');
+  runTrial(0);
+});
+
+// Handle F11 / Escape to leave fullscreen gracefully
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement && state.currentTrial > 0 && state.currentTrial < state.totalTrials) {
+    // Participant left fullscreen mid-experiment — just continue
+    console.log('Fullscreen exited.');
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════════════
+// Admin Panel — accessible via ?admin
+// ═══════════════════════════════════════════════════════════════════════
+
+function isAdmin() {
+  return window.location.search.includes('admin');
+}
+
+function renderAdmin() {
+  showPage('admin');
+
+  const stored = JSON.parse(localStorage.getItem('experiment_data') || '[]');
+
+  // Stats
+  const nParticipants = stored.length;
+  const nTrials = stored.reduce((s, p) => s + p.trials.length, 0);
+  const headers = [
+    'participant_id','stimulus_id','trial_order',
+    'confident','restrained','open','vulnerable','dominant',
+    'character_readability','reaction_time'
+  ];
+
+  $('admin-stats').innerHTML = `
+    <div class="admin-stat"><div class="num">${nParticipants}</div><div class="lbl">Participants</div></div>
+    <div class="admin-stat"><div class="num">${nTrials}</div><div class="lbl">Total Trials</div></div>
+  `;
+
+  // Table
+  let tableHTML = '<thead><tr>';
+  headers.forEach(h => { tableHTML += `<th>${h}</th>`; });
+  tableHTML += '</tr></thead><tbody>';
+
+  if (stored.length === 0) {
+    tableHTML += '<tr><td colspan="10" style="text-align:center;color:#666;">No data yet. Run the experiment first.</td></tr>';
+  } else {
+    stored.forEach(p => {
+      p.trials.forEach(t => {
+        tableHTML += '<tr>';
+        headers.forEach(h => { tableHTML += `<td>${t[h] !== undefined ? t[h] : ''}</td>`; });
+        tableHTML += '</tr>';
+      });
+    });
+  }
+  tableHTML += '</tbody>';
+  $('admin-table').innerHTML = tableHTML;
+
+  // Download all button
+  $('btn-download-all').onclick = () => {
+    const rows = [];
+    stored.forEach(p => {
+      p.trials.forEach(t => {
+        rows.push(headers.map(h => t[h]).join(','));
+      });
+    });
+    const csv = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `experiment_data_${new Date().toISOString().slice(0,10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  };
+
+  // Copy JSON button
+  $('btn-copy-json').onclick = () => {
+    navigator.clipboard.writeText(JSON.stringify(stored, null, 2)).then(() => {
+      alert('Data copied to clipboard as JSON.');
+    });
+  };
+
+  // Clear data button
+  $('btn-clear-data').onclick = () => {
+    if (confirm(`Delete all ${nParticipants} participant records? This cannot be undone.`)) {
+      localStorage.removeItem('experiment_data');
+      renderAdmin();
+    }
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// Start
+// ═══════════════════════════════════════════════════════════════════════
+
+if (isAdmin()) {
+  pages.admin = $('page-admin');
+  renderAdmin();
+} else {
+  initExperiment();
+}
+</script>
+
+</body>
+</html>
